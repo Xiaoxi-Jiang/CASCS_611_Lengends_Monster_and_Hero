@@ -1,0 +1,340 @@
+@startuml
+set namespaceSeparator ::
+skinparam classAttributeIconSize 0
+
+package legends.game {
+  class GameController {
+    - Game game
+    + GameController(Game)
+    + run()
+    + init(World, Market, BattleManager)
+    + buildCommands() : Map<Character, Command>
+  }
+
+  class Game {
+    - World world
+    - BattleManager battleManager
+    - Market worldMarket
+    - List<Hero> heroes
+    - List<Monster> monsters
+    - boolean running
+    - Scanner scanner
+    - GameDataLoader dataLoader
+    - List<Monster> monsterTemplates
+    - Random random
+    - GameState state
+    + Game(World, Market, List<Hero>)
+    + start()
+    + tick()
+    + enterMarket(Scanner) : boolean
+    + initiateBattle()
+    + endGame()
+    + moveParty(char) : boolean
+    + renderMap()
+    + maybeTriggerBattle()
+    + setScanner(Scanner)
+    + changeEquipment(Scanner)
+    + usePotion(Scanner)
+    + showHeroInfo()
+    + showInventory()
+    + showBattleInfo()
+    + showHelp()
+    + isBattleActive() : boolean
+  }
+
+  enum GameState {
+    EXPLORE
+    BATTLE
+    MARKET
+  }
+
+  class Main {
+    + main(String[])
+  }
+}
+
+package legends.battle {
+  class BattleManager {
+    - World world
+    - Battle currentBattle
+    - Scanner scanner
+    - Game game
+    + BattleManager(World)
+    + initiateBattle(List<Hero>, List<Monster>) : Battle
+    + processHeroTurn(Hero)
+    + processMonsterTurn(Monster)
+    + resolveRound()
+    + endBattle()
+    + setScanner(Scanner)
+    + setGame(Game)
+    + getCurrentBattle() : Battle
+  }
+
+  class Battle {
+    - List<Hero> heroes
+    - List<Monster> monsters
+    - boolean active
+    - Scanner scanner
+    - Random random
+    - Map<Hero,Integer> heroGoldGain
+    - Map<Hero,Integer> heroExpGain
+    - Market market
+    + Battle(List<Hero>, List<Monster>)
+    + setScanner(Scanner)
+    + setMarket(Market)
+    + start()
+    + executeTurn()
+    + distributeRewards()
+    + isOver() : boolean
+    + isActive() : boolean
+  }
+}
+
+package legends.hero {
+  abstract class Hero {
+    # String name
+    # int level
+    # int experience
+    # int gold
+    # int health
+    # int maxHealth
+    # int mana
+    # int maxMana
+    # int strength
+    # int dexterity
+    # int agility
+    # Inventory inventory
+    # Weapon equippedWeapon
+    # Armor equippedArmor
+    + attack(Monster)
+    + castSpell(Spell, Monster)
+    + usePotion(Potion)
+    + equipWeapon(Weapon)
+    + equipArmor(Armor)
+    + gainExperience(int)
+    + receiveGold(int)
+    + spendGold(int)
+    + takeDamage(int)
+    + levelUp()
+    + resetForNewBattle()
+    + regenerate()
+    + reviveAtHalf()
+    + isFainted() : boolean
+  }
+  class Warrior
+  class Paladin
+  class Sorcerer
+}
+
+package legends.monster {
+  abstract class Monster {
+    # String name
+    # int level
+    # int health
+    # int maxHealth
+    # int baseDamage
+    # int defense
+    # double dodgeChance
+    # int templateLevel
+    # int templateHealth
+    # int templateBaseDamage
+    # int templateDefense
+    + attack(Hero)
+    + takeDamage(int)
+    + isDefeated() : boolean
+    + scaleToLevel(int)
+    + applyDebuff(String,int)
+  }
+  class Dragon
+  class Exoskeleton
+  class Spirit
+}
+
+package legends.item {
+  abstract class Item {
+    # String name
+    # int price
+    # int requiredLevel
+    # String description
+    + applyTo(Hero)
+  }
+  class Weapon {
+    - int damage
+    - int handsRequired
+    - int durability
+    - int maxDurability
+    + equip(Hero)
+    + reduceDurability(int)
+    + isBroken() : boolean
+  }
+  class Armor {
+    - int damageReduction
+    - int durability
+    - int maxDurability
+    + equip(Hero)
+    + reduceDurability(int)
+    + isBroken() : boolean
+  }
+  class Potion {
+    - Map<String,Integer> attributeModifiers
+    + consume(Hero)
+  }
+  class Spell {
+    - SpellType spellType
+    - int damage
+    - int manaCost
+    - int debuffAmount
+    - String debuffAttribute
+    - int durability
+    - int maxDurability
+    + cast(Hero, Monster)
+    + reduceDurability(int)
+    + isDepleted() : boolean
+  }
+  enum SpellType {
+    FIRE
+    ICE
+    LIGHTNING
+  }
+}
+
+package legends.inventory {
+  class Inventory {
+    - int capacity
+    - List<Weapon> weapons
+    - List<Armor> armors
+    - List<Potion> potions
+    - List<Spell> spells
+    - List<Item> miscItems
+    + addItem(Item)
+    + removeItem(Item)
+    + hasItem(Item) : boolean
+  }
+}
+
+package legends.market {
+  class Market {
+    - List<Item> stock
+    - Map<String,Integer> stockCounts
+    - Map<String,Integer> maxStock
+    - int heroCount
+    + Market(List<Item>, int)
+    + buy(Hero, Item)
+    + sell(Hero, Item)
+    + restock(Item)
+    + restockPotion(Potion)
+    + restockSpell(Spell)
+    + hasItem(Item) : boolean
+    + openForHero(Hero, Scanner)
+  }
+}
+
+package legends.world {
+  class World {
+    - GameMap map
+    - Market sharedMarket
+    - List<Hero> heroes
+    - List<Monster> monsters
+    - int partyRow
+    - int partyColumn
+    - int startRow
+    - int startColumn
+    + initialize(List<Hero>)
+    + moveHeroes(int,int)
+    + spawnMonsters(List<Monster>)
+    + getHeroTile() : Tile
+    + isMarketTile(Tile) : boolean
+    + printMap()
+    + isStartingTile(int,int) : boolean
+  }
+
+  class GameMap {
+    - Tile[][] grid
+    - int rows
+    - int columns
+    + getTile(int,int) : Tile
+    + setTile(int,int,Tile)
+    + isWithinBounds(int,int) : boolean
+    + placeHeroes(List<Hero>,int,int)
+    + placeMonsters(List<Monster>,int,int)
+  }
+
+  class Tile {
+    - int row
+    - int column
+    - TileType type
+    - Market market
+    - boolean occupied
+    + isAccessible() : boolean
+    + isOccupied() : boolean
+    + setOccupied(boolean)
+  }
+
+  enum TileType {
+    COMMON
+    INACCESSIBLE
+    MARKET
+  }
+}
+
+package legends.command {
+  interface Command {
+    + execute(GameController, Scanner, char)
+  }
+}
+
+package legends {
+  class GameDataLoader {
+    + loadWarriors() : List<Hero>
+    + loadSorcerers() : List<Hero>
+    + loadPaladins() : List<Hero>
+    + loadDragons() : List<Monster>
+    + loadExoskeletons() : List<Monster>
+    + loadSpirits() : List<Monster>
+    + loadWeapons() : List<Weapon>
+    + loadArmors() : List<Armor>
+    + loadPotions() : List<Potion>
+    + loadSpells() : List<Spell>
+  }
+}
+
+' Inheritance
+Hero <|-- Warrior
+Hero <|-- Paladin
+Hero <|-- Sorcerer
+Monster <|-- Dragon
+Monster <|-- Exoskeleton
+Monster <|-- Spirit
+Item <|-- Weapon
+Item <|-- Armor
+Item <|-- Potion
+Item <|-- Spell
+Command <|.. GameController
+
+' Associations
+GameController --> Game
+Game --> World
+Game --> BattleManager
+Game --> Market
+Game --> Hero
+Game --> Monster
+BattleManager --> Battle
+Battle --> Hero
+Battle --> Monster
+World --> GameMap
+World --> Market
+GameMap --> Tile
+Tile --> Market
+Market --> Item
+Hero --> Inventory
+Inventory --> Weapon
+Inventory --> Armor
+Inventory --> Potion
+Inventory --> Spell
+Hero --> Weapon
+Hero --> Armor
+GameDataLoader ..> Hero : creates
+GameDataLoader ..> Monster : creates
+GameDataLoader ..> Item : creates
+
+@enduml
